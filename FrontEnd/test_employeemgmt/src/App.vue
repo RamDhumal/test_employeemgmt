@@ -47,12 +47,12 @@ import { ref, computed } from "vue";
 
 const employees = ref([
   { id: 1, name: "Ram Dhumal", email: "ram@example.com" },
-  { id: 2, name: "Sita Sharma", email: "sita@example.com" },
-  { id: 3, name: "John Doe", email: "john@example.com" },
-  { id: 4, name: "Jane Smith", email: "jane@example.com" },
-  { id: 5, name: "Alice", email: "alice@example.com" },
-  { id: 6, name: "Bob", email: "bob@example.com" },
-  { id: 7, name: "Charlie", email: "charlie@example.com" },
+  { id: 2, name: "Laxman Dhumal", email: "laxman@example.com" },
+  { id: 3, name: "Rahul patil", email: "rahul@example.com" },
+  { id: 4, name: "Jayant Patil", email: "jay@example.com" },
+  { id: 5, name: "Satyjit Mogarge", email: "satyagit@example.com" },
+  { id: 6, name: "Shubham patil", email: "shubham@example.com" },
+  { id: 7, name: "Deva Patil", email: "deva@example.com" },
 ]);
 
 const searchQuery = ref("");
