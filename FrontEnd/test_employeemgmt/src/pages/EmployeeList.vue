@@ -1,4 +1,3 @@
-```vue
 <template>
   <div class="page-container">
     <h1 class="page-title">Employee Management</h1>
@@ -31,10 +30,7 @@
         </thead>
 
         <tbody>
-          <tr
-            v-for="(emp, index) in filteredEmployees"
-            :key="index"
-          >
+          <tr v-for="(emp, index) in filteredEmployees" :key="index">
             <td>{{ index + 1 }}</td>
             <td>{{ emp.EMPLOYEE_NAME }}</td>
             <td>{{ emp.EMAIL }}</td>
@@ -50,7 +46,7 @@
               </span>
             </td>
             <td>
-              <button class="edit-btn">Edit</button>
+              <button class="edit-btn" @click="editEmployee(emp)">Edit</button>
               <button class="delete-btn">Delete</button>
             </td>
           </tr>
@@ -60,6 +56,9 @@
 
     <div class="add-btn-section">
       <button @click="goToAddEmployee" class="add-btn">+ Add Employee</button>
+      <button @click="exportToExcel" class="add-btn" style="background-color: #28a745; margin-left:10px;">
+        Export to Excel
+      </button>
     </div>
   </div>
 </template>
@@ -74,8 +73,8 @@ const searchQuery = ref('')
 // Mock Data (replace later with API call)
 const employees = ref([
   {
-    EMPLOYEE_NAME: 'John Doe',
-    EMAIL: 'john@example.com',
+    EMPLOYEE_NAME: 'Ram',
+    EMAIL: 'ram@example.com',
     PHONE_NUMBER: '9998887776',
     HIRE_DATE: '2024-05-01',
     JOB_TITLE: 'Manager',
@@ -85,8 +84,8 @@ const employees = ref([
     STATUS: 'Active'
   },
   {
-    EMPLOYEE_NAME: 'Jane Smith',
-    EMAIL: 'jane@example.com',
+    EMPLOYEE_NAME: 'Laxman',
+    EMAIL: 'laxman@example.com',
     PHONE_NUMBER: '8887776665',
     HIRE_DATE: '2023-08-12',
     JOB_TITLE: 'Developer',
@@ -105,6 +104,37 @@ const filteredEmployees = computed(() =>
 
 const goToAddEmployee = () => {
   router.push('/add')
+}
+
+// Edit employee - pass employee data to AddEmployee page
+const editEmployee = (emp) => {
+  router.push({
+    path: '/add',
+    query: { data: JSON.stringify(emp) }
+  })
+}
+
+// Export to Excel
+const exportToExcel = () => {
+  const headers = [
+    'Employee Name', 'Email', 'Phone Number', 'Hire Date',
+    'Job Title', 'Department ID', 'Manager ID', 'Salary', 'Status'
+  ]
+  let csvContent = headers.join(',') + '\n'
+
+  employees.value.forEach(emp => {
+    const row = [
+      emp.EMPLOYEE_NAME, emp.EMAIL, emp.PHONE_NUMBER, emp.HIRE_DATE,
+      emp.JOB_TITLE, emp.DEPARTMENT_ID, emp.MANAGER_ID, emp.SALARY, emp.STATUS
+    ]
+    csvContent += row.join(',') + '\n'
+  })
+
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(blob)
+  link.setAttribute('download', 'employees.csv')
+  link.click()
 }
 </script>
 
@@ -210,4 +240,3 @@ const goToAddEmployee = () => {
   cursor: pointer;
 }
 </style>
-```

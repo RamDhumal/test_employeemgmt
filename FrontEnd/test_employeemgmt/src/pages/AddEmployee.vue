@@ -1,7 +1,6 @@
-```vue
 <template>
   <div class="form-page">
-    <h1 class="form-title">Add New Employee</h1>
+    <h1 class="form-title">{{ isEdit ? 'Edit Employee' : 'Add New Employee' }}</h1>
 
     <form class="employee-form" @submit.prevent="handleSubmit">
       <div class="form-group" v-for="field in formFields" :key="field.key">
@@ -15,7 +14,7 @@
       </div>
 
       <div class="form-actions">
-        <button type="submit" class="submit-btn">Save Employee</button>
+        <button type="submit" class="submit-btn">{{ isEdit ? 'Update' : 'Save Employee' }}</button>
         <button type="button" class="cancel-btn" @click="goBack">Cancel</button>
       </div>
     </form>
@@ -23,10 +22,12 @@
 </template>
 
 <script setup>
-import { reactive } from 'vue'
-import { useRouter } from 'vue-router'
+import { reactive, onMounted, ref } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 
 const router = useRouter()
+const route = useRoute()
+const isEdit = ref(false)
 
 const form = reactive({
   EMPLOYEE_NAME: '',
@@ -52,8 +53,23 @@ const formFields = [
   { key: 'STATUS', label: 'Status', type: 'text' }
 ]
 
+// Pre-fill form if editing
+onMounted(() => {
+  if (route.query.data) {
+    const emp = JSON.parse(route.query.data)
+    Object.keys(emp).forEach(key => {
+      if (form.hasOwnProperty(key)) form[key] = emp[key]
+    })
+    isEdit.value = true
+  }
+})
+
 const handleSubmit = () => {
-  alert('Employee added successfully!')
+  if (isEdit.value) {
+    alert('Employee updated successfully!')
+  } else {
+    alert('Employee added successfully!')
+  }
   router.push('/')
 }
 
@@ -136,4 +152,3 @@ const goBack = () => {
   font-size: 16px;
 }
 </style>
-```
