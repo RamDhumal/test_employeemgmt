@@ -1,14 +1,97 @@
+<script setup>
+import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import axios from 'axios' 
+
+const router = useRouter()
+const searchQuery = ref('')
+const employees = ref([]) 
+
+//  Fetch employees from backend
+const fetchEmployees = async () => {
+  try {
+    const res = await axios.get('http://localhost:8080/api/employees')
+    employees.value = res.data
+  } catch (err) {
+    console.error('Error fetching employees:', err)
+  }
+}
+
+//  Delete employee
+const deleteEmployee = async (id) => {
+  if (confirm('Are you sure you want to delete this employee?')) {
+    try {
+      await axios.delete(`http://localhost:8080/api/employees/${id}`)
+      alert('Employee deleted successfully!')
+      fetchEmployees() // Refresh list
+    } catch (err) {
+      console.error('Delete failed:', err)
+      alert('Failed to delete employee.')
+    }
+  }
+}
+
+onMounted(fetchEmployees) //  Load on page load
+
+const filteredEmployees = computed(() =>
+  employees.value.filter(emp =>
+    emp.employeeName.toLowerCase().includes(searchQuery.value.toLowerCase())
+  )
+)
+
+const goToAddEmployee = () => router.push('/add')
+
+const editEmployee = (emp) => {
+  router.push({
+    path: '/add',
+    query: { data: JSON.stringify(emp) }
+  })
+}
+
+// Export to Excel
+// Export to Excel
+const exportToExcel = () => {
+  if (employees.value.length === 0) {
+    alert('No employee data to export!')
+    return
+  }
+
+  const headers = [
+    'Employee Name', 'Email', 'Phone Number', 'Hire Date',
+    'Job Title', 'Department ID', 'Manager ID', 'Salary', 'Status'
+  ]
+  let csvContent = headers.join(',') + '\n'
+
+  employees.value.forEach(emp => {
+    const row = [
+      emp.employeeName,
+      emp.email,
+      emp.phoneNumber,
+      emp.hireDate,
+      emp.jobTitle,
+      emp.departmentId,
+      emp.managerId,
+      emp.salary,
+      emp.status
+    ]
+    csvContent += row.join(',') + '\n'
+  })
+
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(blob)
+  link.setAttribute('download', 'employees.csv')
+  link.click()
+}
+
+</script>
+
 <template>
   <div class="page-container">
-    <h1 class="page-title">Employee Management</h1>
+    <h1 class="page-title">Alchemy Employee Management</h1>
 
     <div class="search-section">
-      <input
-        v-model="searchQuery"
-        class="search-input"
-        type="text"
-        placeholder="Search employees..."
-      />
+      <input v-model="searchQuery" class="search-input" type="text" placeholder="Search employees by Name..." />
     </div>
 
     <div class="table-section">
@@ -18,11 +101,11 @@
             <th>#</th>
             <th>Employee Name</th>
             <th>Email</th>
-            <th>Phone Number</th>
+            <th>Phone</th>
             <th>Hire Date</th>
-            <th>Job Title</th>
-            <th>Department ID</th>
-            <th>Manager ID</th>
+            <th>Job</th>
+            <th>Dept</th>
+            <th>Manager</th>
             <th>Salary</th>
             <th>Status</th>
             <th>Actions</th>
@@ -30,24 +113,22 @@
         </thead>
 
         <tbody>
-          <tr v-for="(emp, index) in filteredEmployees" :key="index">
+          <tr v-for="(emp, index) in filteredEmployees" :key="emp.empId">
             <td>{{ index + 1 }}</td>
-            <td>{{ emp.EMPLOYEE_NAME }}</td>
-            <td>{{ emp.EMAIL }}</td>
-            <td>{{ emp.PHONE_NUMBER }}</td>
-            <td>{{ emp.HIRE_DATE }}</td>
-            <td>{{ emp.JOB_TITLE }}</td>
-            <td>{{ emp.DEPARTMENT_ID }}</td>
-            <td>{{ emp.MANAGER_ID }}</td>
-            <td>{{ emp.SALARY }}</td>
+            <td>{{ emp.employeeName }}</td>
+            <td>{{ emp.email }}</td>
+            <td>{{ emp.phoneNumber }}</td>
+            <td>{{ emp.hireDate }}</td>
+            <td>{{ emp.jobTitle }}</td>
+            <td>{{ emp.departmentId }}</td>
+            <td>{{ emp.managerId }}</td>
+            <td>{{ emp.salary }}</td>
             <td>
-              <span :class="emp.STATUS === 'Active' ? 'status-active' : 'status-inactive'">
-                {{ emp.STATUS }}
-              </span>
+              <span :class="emp.status === 'Active' ? 'status-active' : 'status-inactive'">{{ emp.status }}</span>
             </td>
             <td>
               <button class="edit-btn" @click="editEmployee(emp)">Edit</button>
-              <button class="delete-btn">Delete</button>
+              <button class="delete-btn" @click="deleteEmployee(emp.empId)">Delete</button> <!-- ✅ NEW -->
             </td>
           </tr>
         </tbody>
@@ -63,80 +144,6 @@
   </div>
 </template>
 
-<script setup>
-import { ref, computed } from 'vue'
-import { useRouter } from 'vue-router'
-
-const router = useRouter()
-const searchQuery = ref('')
-
-// Mock Data (replace later with API call)
-const employees = ref([
-  {
-    EMPLOYEE_NAME: 'Ram',
-    EMAIL: 'ram@example.com',
-    PHONE_NUMBER: '9998887776',
-    HIRE_DATE: '2024-05-01',
-    JOB_TITLE: 'Manager',
-    DEPARTMENT_ID: 'D01',
-    MANAGER_ID: 'M01',
-    SALARY: '80000',
-    STATUS: 'Active'
-  },
-  {
-    EMPLOYEE_NAME: 'Laxman',
-    EMAIL: 'laxman@example.com',
-    PHONE_NUMBER: '8887776665',
-    HIRE_DATE: '2023-08-12',
-    JOB_TITLE: 'Developer',
-    DEPARTMENT_ID: 'D02',
-    MANAGER_ID: 'M01',
-    SALARY: '60000',
-    STATUS: 'Inactive'
-  }
-])
-
-const filteredEmployees = computed(() =>
-  employees.value.filter(emp =>
-    emp.EMPLOYEE_NAME.toLowerCase().includes(searchQuery.value.toLowerCase())
-  )
-)
-
-const goToAddEmployee = () => {
-  router.push('/add')
-}
-
-// Edit employee - pass employee data to AddEmployee page
-const editEmployee = (emp) => {
-  router.push({
-    path: '/add',
-    query: { data: JSON.stringify(emp) }
-  })
-}
-
-// Export to Excel
-const exportToExcel = () => {
-  const headers = [
-    'Employee Name', 'Email', 'Phone Number', 'Hire Date',
-    'Job Title', 'Department ID', 'Manager ID', 'Salary', 'Status'
-  ]
-  let csvContent = headers.join(',') + '\n'
-
-  employees.value.forEach(emp => {
-    const row = [
-      emp.EMPLOYEE_NAME, emp.EMAIL, emp.PHONE_NUMBER, emp.HIRE_DATE,
-      emp.JOB_TITLE, emp.DEPARTMENT_ID, emp.MANAGER_ID, emp.SALARY, emp.STATUS
-    ]
-    csvContent += row.join(',') + '\n'
-  })
-
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(blob)
-  link.setAttribute('download', 'employees.csv')
-  link.click()
-}
-</script>
 
 <style scoped>
 .page-container {

@@ -24,59 +24,66 @@
 <script setup>
 import { reactive, onMounted, ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
+import axios from 'axios' 
 
 const router = useRouter()
 const route = useRoute()
 const isEdit = ref(false)
+const employeeId = ref(null) 
 
 const form = reactive({
-  EMPLOYEE_NAME: '',
-  EMAIL: '',
-  PHONE_NUMBER: '',
-  HIRE_DATE: '',
-  JOB_TITLE: '',
-  DEPARTMENT_ID: '',
-  MANAGER_ID: '',
-  SALARY: '',
-  STATUS: ''
+  employeeName: '',
+  email: '',
+  phoneNumber: '',
+  hireDate: '',
+  jobTitle: '',
+  departmentId: '',
+  managerId: '',
+  salary: '',
+  status: ''
 })
 
 const formFields = [
-  { key: 'EMPLOYEE_NAME', label: 'Employee Name', type: 'text' },
-  { key: 'EMAIL', label: 'Email', type: 'email' },
-  { key: 'PHONE_NUMBER', label: 'Phone Number', type: 'text' },
-  { key: 'HIRE_DATE', label: 'Hire Date', type: 'date' },
-  { key: 'JOB_TITLE', label: 'Job Title', type: 'text' },
-  { key: 'DEPARTMENT_ID', label: 'Department ID', type: 'text' },
-  { key: 'MANAGER_ID', label: 'Manager ID', type: 'text' },
-  { key: 'SALARY', label: 'Salary', type: 'number' },
-  { key: 'STATUS', label: 'Status', type: 'text' }
+  { key: 'employeeName', label: 'Employee Name', type: 'text' },
+  { key: 'email', label: 'Email', type: 'email' },
+  { key: 'phoneNumber', label: 'Phone Number', type: 'text' },
+  { key: 'hireDate', label: 'Hire Date', type: 'date' },
+  { key: 'jobTitle', label: 'Job Title', type: 'text' },
+  { key: 'departmentId', label: 'Department ID', type: 'number' },
+  { key: 'managerId', label: 'Manager ID', type: 'number' },
+  { key: 'salary', label: 'Salary', type: 'number' },
+  { key: 'status', label: 'Status', type: 'text' }
 ]
 
-// Pre-fill form if editing
 onMounted(() => {
   if (route.query.data) {
     const emp = JSON.parse(route.query.data)
-    Object.keys(emp).forEach(key => {
-      if (form.hasOwnProperty(key)) form[key] = emp[key]
-    })
+    employeeId.value = emp.empId 
+    Object.assign(form, emp)
     isEdit.value = true
   }
 })
 
-const handleSubmit = () => {
-  if (isEdit.value) {
-    alert('Employee updated successfully!')
-  } else {
-    alert('Employee added successfully!')
+//  Save or Update
+const handleSubmit = async () => {
+  try {
+    if (isEdit.value) {
+      await axios.put(`http://localhost:8080/api/employees/${employeeId.value}`, form)
+      alert('Employee updated successfully!')
+    } else {
+      await axios.post('http://localhost:8080/api/employees', form)
+      alert('Employee added successfully!')
+    }
+    router.push('/')
+  } catch (err) {
+    console.error('Error saving employee:', err)
+    alert('Failed to save employee.')
   }
-  router.push('/')
 }
 
-const goBack = () => {
-  router.push('/')
-}
+const goBack = () => router.push('/')
 </script>
+
 
 <style scoped>
 .form-page {

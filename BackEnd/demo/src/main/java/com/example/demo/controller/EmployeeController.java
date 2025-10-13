@@ -9,7 +9,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/employees")
-@CrossOrigin(origins = "http://localhost:5173") // frontend port
+@CrossOrigin(origins = "http://localhost:5173") // ✅ Allow Vue app
 public class EmployeeController {
 
     private final EmployeeService service;
