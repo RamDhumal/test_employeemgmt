@@ -1,13 +1,13 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import axios from 'axios' 
+import axios from 'axios'
 
 const router = useRouter()
 const searchQuery = ref('')
-const employees = ref([]) 
+const employees = ref([])
 
-//  Fetch employees from backend
+// Fetch employees
 const fetchEmployees = async () => {
   try {
     const res = await axios.get('http://localhost:8080/api/employees')
@@ -17,21 +17,50 @@ const fetchEmployees = async () => {
   }
 }
 
-//  Delete employee
-const deleteEmployee = async (id) => {
-  if (confirm('Are you sure you want to delete this employee?')) {
-    try {
-      await axios.delete(`http://localhost:8080/api/employees/${id}`)
-      alert('Employee deleted successfully!')
-      fetchEmployees() // Refresh list
-    } catch (err) {
-      console.error('Delete failed:', err)
-      alert('Failed to delete employee.')
+// Add or update employee
+const saveEmployee = async (emp) => {
+  try {
+    if (emp.empId) {
+      await axios.put(`http://localhost:8080/api/employees/${emp.empId}`, emp)
+    } else {
+      await axios.post('http://localhost:8080/api/employees', emp)
     }
+    fetchEmployees()
+  } catch (err) {
+    console.error('Save failed:', err)
   }
 }
 
-onMounted(fetchEmployees) //  Load on page load
+// Delete employee
+const deleteEmployee = async (id) => {
+  if (!confirm('Are you sure?')) return
+  try {
+    await axios.delete(`http://localhost:8080/api/employees/${id}`)
+    fetchEmployees()
+  } catch (err) {
+    console.error('Delete failed:', err)
+  }
+}
+
+// Export to Excel
+const exportToExcel = async () => {
+  try {
+    const response = await axios.get('http://localhost:8080/api/employees/export', {
+      responseType: 'blob'
+    })
+    const url = window.URL.createObjectURL(new Blob([response.data]))
+    const link = document.createElement('a')
+    link.href = url
+    link.setAttribute('download', 'employees.csv')
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+  } catch (err) {
+    console.error('Export failed:', err)
+  }
+}
+
+onMounted(fetchEmployees)
 
 const filteredEmployees = computed(() =>
   employees.value.filter(emp =>
@@ -40,51 +69,9 @@ const filteredEmployees = computed(() =>
 )
 
 const goToAddEmployee = () => router.push('/add')
-
-const editEmployee = (emp) => {
-  router.push({
-    path: '/add',
-    query: { data: JSON.stringify(emp) }
-  })
-}
-
-// Export to Excel
-// Export to Excel
-const exportToExcel = () => {
-  if (employees.value.length === 0) {
-    alert('No employee data to export!')
-    return
-  }
-
-  const headers = [
-    'Employee Name', 'Email', 'Phone Number', 'Hire Date',
-    'Job Title', 'Department ID', 'Manager ID', 'Salary', 'Status'
-  ]
-  let csvContent = headers.join(',') + '\n'
-
-  employees.value.forEach(emp => {
-    const row = [
-      emp.employeeName,
-      emp.email,
-      emp.phoneNumber,
-      emp.hireDate,
-      emp.jobTitle,
-      emp.departmentId,
-      emp.managerId,
-      emp.salary,
-      emp.status
-    ]
-    csvContent += row.join(',') + '\n'
-  })
-
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(blob)
-  link.setAttribute('download', 'employees.csv')
-  link.click()
-}
-
+const editEmployee = (emp) => router.push({ path: '/add', query: { data: JSON.stringify(emp) } })
 </script>
+
 
 <template>
   <div class="page-container">
